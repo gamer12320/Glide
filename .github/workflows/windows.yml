@@ -18,7 +18,9 @@ jobs:
         run: |
           function Test-Glide($exe) {
             "=== $exe"; (Get-FileHash $exe).Hash
-            $p = Start-Process $exe -ArgumentList '--selftest','zelftest.txt','apps' -PassThru -Wait
+            $p = Start-Process $exe -ArgumentList '--selftest','zelftest.txt','apps' -PassThru
+            $null = $p.Handle  # not -Wait: that would also wait for the apps the test opens
+            if (!$p.WaitForExit(240000)) { $p.Kill(); throw "Test duurde te lang: $exe" }
             Get-Content zelftest.txt; Remove-Item zelftest.txt
             if ($p.ExitCode) { throw "Test mislukt: $exe" }
           }
