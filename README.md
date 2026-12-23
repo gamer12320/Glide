@@ -4,7 +4,7 @@ Glide kijkt live mee naar je scherm, luistert naar je stem en bedient muis en to
 
 ## Starten
 
-1. Open `Glide-Setup-0.01.exe`. Je hebt geen administratorrechten nodig. De installer is niet digitaal ondertekend, dus Windows SmartScreen kan waarschuwen: kies **Meer informatie → Toch uitvoeren**.
+1. Download bij [Releases](https://github.com/gamer12320/Glide/releases) `Glide-0.01.exe` (los, meteen starten) of `Glide-Setup-0.01.exe` (installeert met snelkoppelingen). Je hebt geen administratorrechten nodig. De bestanden zijn niet digitaal ondertekend, dus Windows SmartScreen kan waarschuwen: kies **Meer informatie → Toch uitvoeren**.
 2. Plak bij **Instellingen** je Gemini API-sleutel ([Google AI Studio](https://aistudio.google.com/apikey)). Die wordt versleuteld opgeslagen voor jouw Windows-account.
 3. Klik op **Test bediening** en raak de muis even niet aan. Je ziet per onderdeel GOED of FOUT, op elk scherm.
 4. Klik op de bol (of `Ctrl+Alt+G`) en praat.
@@ -73,6 +73,6 @@ Standaard is de balk onzichtbaar in opnames. Zet **Toon de Glide-balk in OBS** a
 - Windows: `build.cmd` (nodig: .NET 10 SDK). Linux: `./build.sh` (ook nodig: `nsis`).
 - `Glide.exe --selftest rapport.txt` bedient een apart testprogramma met echte muis- en toetsenbordinvoer en controleert wat dat programma ontving.
 - `tests/mock_gemini.py` speelt beide Gemini-protocollen na en controleert elk bericht met Googles SDK.
-- `.github/workflows/windows.yml` draait de bedieningstest op Windows Server 2022 en 2025.
+- `.github/workflows/windows.yml` draait de bedieningstest op Windows Server 2022 en 2025. Een tag zoals `v0.01` plaatst daarna de geteste bestanden als release.
 
 Handschrift: Hershey-vectorfont, via het MIT-pakket [HersheyFonts](https://github.com/apshu/HersheyFonts). Geluid: [NAudio](https://github.com/naudio/NAudio) (MIT).
