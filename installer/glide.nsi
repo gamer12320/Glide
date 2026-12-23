@@ -1,9 +1,9 @@
-; Build: makensis -DSRC=<publish folder> -DOUT=<Glide-Setup-0.01.exe> glide.nsi
+; Build: makensis -DSRC=<publish folder> -DOUT=<Glide-Setup-0.02.exe> glide.nsi
 Unicode true
 SetCompressor /SOLID lzma
 !include MUI2.nsh
 !include x64.nsh
-Name "Glide 0.01"
+Name "Glide 0.02"
 OutFile "${OUT}"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Glide"
@@ -35,7 +35,7 @@ Section
   CreateShortCut "$SMPROGRAMS\Glide.lnk" "$INSTDIR\Glide.exe"
   CreateShortCut "$DESKTOP\Glide.lnk" "$INSTDIR\Glide.exe"
   WriteRegStr HKCU "${UN}" "DisplayName" "Glide"
-  WriteRegStr HKCU "${UN}" "DisplayVersion" "0.01"
+  WriteRegStr HKCU "${UN}" "DisplayVersion" "0.02"
   WriteRegStr HKCU "${UN}" "DisplayIcon" "$INSTDIR\Glide.exe"
   WriteRegStr HKCU "${UN}" "UninstallString" '"$INSTDIR\Verwijderen.exe"'
   WriteRegDWORD HKCU "${UN}" "NoModify" 1

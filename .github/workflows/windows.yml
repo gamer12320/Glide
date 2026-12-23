@@ -18,7 +18,7 @@ jobs:
         run: |
           function Test-Glide($exe) {
             "=== $exe"; (Get-FileHash $exe).Hash
-            $p = Start-Process $exe -ArgumentList '--selftest','zelftest.txt' -PassThru -Wait
+            $p = Start-Process $exe -ArgumentList '--selftest','zelftest.txt','apps' -PassThru -Wait
             Get-Content zelftest.txt; Remove-Item zelftest.txt
             if ($p.ExitCode) { throw "Test mislukt: $exe" }
           }
@@ -27,8 +27,8 @@ jobs:
             Test-Glide build/app/Glide.exe
           } else {
             # The files people download: standalone exe, then the real installer, the installed app and removal.
-            Test-Glide (Resolve-Path download/Glide-0.01.exe).Path
-            Start-Process download/Glide-Setup-0.01.exe -ArgumentList '/S' -Wait
+            Test-Glide (Resolve-Path download/Glide-0.02.exe).Path
+            Start-Process download/Glide-Setup-0.02.exe -ArgumentList '/S' -Wait
             $dir = "$env:LOCALAPPDATA\Programs\Glide"
             Test-Glide "$dir\Glide.exe"
             Start-Process "$dir\Verwijderen.exe" -ArgumentList '/S' -Wait

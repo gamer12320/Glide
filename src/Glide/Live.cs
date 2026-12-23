@@ -24,6 +24,8 @@ internal abstract class LiveClient(Settings settings) : IAsyncDisposable
     public event Action? ReconnectWanted;
 
     public abstract bool AcceptsText { get; }
+    /// <summary>After repeated failures: start a new session with fewer optional settings.</summary>
+    public abstract void Simplify();
     public abstract Task ConnectAsync(CancellationToken ct);
     public abstract Task SendAudio(byte[] pcm16k, CancellationToken ct);
     public abstract Task SendImage(byte[] jpeg, CancellationToken ct);
@@ -82,6 +84,7 @@ internal abstract class LiveClient(Settings settings) : IAsyncDisposable
                 Log.Warn($"Server sloot de verbinding: {code} {why}");
                 bool auth = why.Contains("API key", StringComparison.OrdinalIgnoreCase) || why.Contains("permission", StringComparison.OrdinalIgnoreCase);
                 bool quota = why.Contains("quota", StringComparison.OrdinalIgnoreCase) || why.Contains("billing", StringComparison.OrdinalIgnoreCase);
+                if (code is 1011 or 1013 or 1014) throw new LiveError($"Storing bij Google ({code}): {why} Probeer het later opnieuw of kies het andere model bij Instellingen.", quota) { Data = { ["code"] = code } };
                 throw new LiveError(code == 1000 && why.Length == 0 ? "De sessie is beëindigd." : $"Google sloot de sessie ({code}): {why}", auth || quota || code is 1007) { Data = { ["code"] = code } };
             }
             ms.Write(buf, 0, r.Count);
@@ -140,6 +143,7 @@ internal sealed class BidiClient(Settings s) : LiveClient(s)
     static int _tier; // remembered for the session: which optional settings the server accepted
 
     public override bool AcceptsText => true;
+    public override void Simplify() { _handle = null; if (_tier < 2) _tier++; Log.Warn($"Nieuwe sessie met minder opties (niveau {_tier})."); }
 
     JsonObject Setup(int tier)
     {
@@ -233,6 +237,7 @@ internal sealed class DuplexClient(Settings s) : LiveClient(s)
     readonly HashSet<string> _userTranscripts = [];
 
     public override bool AcceptsText => false; // Duplex 1 rejects separate text turns
+    public override void Simplify() { _id = null; Log.Warn("Nieuwe sessie zonder de vorige te hervatten."); }
 
     public override async Task ConnectAsync(CancellationToken ct)
     {

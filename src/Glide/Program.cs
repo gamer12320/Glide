@@ -21,11 +21,11 @@ internal static class App
         Native.timeBeginPeriod(1);
         try { Console.OutputEncoding = System.Text.Encoding.UTF8; } catch (IOException) { }
         if (args is ["--testtarget", var log, ..]) { SelfTestTarget.Run(log); return 0; }
-        if (args is ["--selftest", ..]) return SelfTest.Run(args.ElementAtOrDefault(1));
+        if (args is ["--selftest", ..]) return SelfTest.Run(args.ElementAtOrDefault(1), args.Contains("apps"));
 
         if (!ClaimSingleInstance()) { MessageBox.Show("Glide is al gestart. Kijk naar de zwevende balk of het pictogram naast de klok.", "Glide"); return 0; }
         Log.Cleanup();
-        Log.Info($"Glide 0.01 gestart op {RuntimeInformation.OSDescription}.");
+        Log.Info($"Glide 0.02 gestart op {RuntimeInformation.OSDescription}.");
         foreach (var m in MonitorInfo.All()) Log.Info($"Scherm {m.Number}: {m.Bounds} schaal {m.ScalePercent}%");
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Error("Onverwachte fout: " + e.ExceptionObject);
         Application.ThreadException += (_, e) => Log.Error("Onverwachte fout: " + e.Exception);

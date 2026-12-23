@@ -15,17 +15,29 @@ internal static class Apps
     /// <summary>Web address, built-in Windows app, or any installed app (the same list as the Start menu, Store apps included).</summary>
     public static async Task<string> Launch(string name)
     {
-        if (Dutch.TryGetValue(name, out var alias)) { Start(alias); return name; }
-        if (Uri.TryCreate(name, UriKind.Absolute, out var u) && u.Scheme is "http" or "https" or "ms-settings") { Start(name); return name; }
-        if (name.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) { Start("https://" + name); return name; }
+        if (Dutch.TryGetValue(name, out var alias)) { TryStart(alias, name); return name; }
+        if (Uri.TryCreate(name, UriKind.Absolute, out var u) && u.Scheme is "http" or "https" or "ms-settings") { TryStart(name, name); return name; }
+        if (name.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) { TryStart("https://" + name, name); return name; }
         var hit = await OnSta(() => FindInstalled(name));
         if (hit is { } h)
         {
             Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { "shell:AppsFolder\\" + h.id }, UseShellExecute = false })?.Dispose();
             return h.name;
         }
-        try { Start(name); return name; }
-        catch (Win32Exception) { throw new ActionError("app_not_found", $"De app '{name}' is niet gevonden op deze computer."); }
+        // "canva.com" without https:// is a web address, not a program.
+        bool site = !name.Contains(' ') && !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && System.Text.RegularExpressions.Regex.IsMatch(name, @"^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(/\S*)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase) && !File.Exists(name);
+        TryStart(site ? "https://" + name : name, name);
+        return name;
+    }
+
+    static void TryStart(string what, string name)
+    {
+        try { Start(what); }
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException or IOException)
+        {
+            Log.Warn($"Openen van '{name}' mislukt: {e.Message}");
+            throw new ActionError("app_not_found", $"'{name}' kon niet worden geopend: {e.Message} Probeer het via het Startmenu of, als het ook een website is, via het webadres.");
+        }
     }
 
     static void Start(string s) => Process.Start(new ProcessStartInfo(s) { UseShellExecute = true })?.Dispose();
@@ -51,7 +63,7 @@ internal static class Apps
             }
             return best;
         }
-        catch (Exception e) when (e is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException or InvalidCastException or NotImplementedException)
+        catch (Exception e)
         {
             Log.Warn("App-lijst van Windows niet beschikbaar: " + e.Message);
             return null;

@@ -53,6 +53,7 @@ internal sealed class Agent : IDisposable
             _taskActive = st == "working"; _taskNote = note; _nudges = 0;
             Log.Info($"Taak: {st} {note}");
         };
+        Exec.Finished += (_, r) => { if (r["code"]?.GetValue<string>() == "internal_error") Caption?.Invoke(r["message"]!.GetValue<string>(), false); };
         _watcher.EmergencyStop += () => { if (Running) { Log.Info("Noodstop: twee keer Esc."); Stop(); } };
     }
 
@@ -98,6 +99,7 @@ internal sealed class Agent : IDisposable
     async Task Loop(CancellationToken ct)
     {
         int fails = 0;
+        var since = DateTime.MaxValue;
         var audio = _audio = new AudioIo(_s);
         LiveClient client = _s.IsDuplex ? new DuplexClient(_s) : new BidiClient(_s);
         var mic = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(50) { FullMode = BoundedChannelFullMode.DropOldest });
@@ -117,7 +119,7 @@ internal sealed class Agent : IDisposable
                     await client.ConnectAsync(ct);
                     _live = client; Interlocked.Increment(ref _generation);
                     Log.Info($"Verbonden met {_s.Model}.");
-                    fails = 0;
+                    since = DateTime.UtcNow;
                     Set(AgentState.Listening, _audio.HasMic ? "Ik luister" : "Geen microfoon: typ je opdracht");
                     Hub.Send = (f, c) => client.SendImage(f.Jpeg, c);
                     var rx = client.RunAsync(leg.Token);
@@ -134,7 +136,11 @@ internal sealed class Agent : IDisposable
                 catch (LiveError e) when (!ct.IsCancellationRequested)
                 {
                     Log.Warn(e.Message);
+                    // Only a session that really lasted counts as recovered; otherwise a server that hangs up at once would be retried forever.
+                    if (since != DateTime.MaxValue && DateTime.UtcNow - since > TimeSpan.FromSeconds(20)) fails = 0;
+                    since = DateTime.MaxValue;
                     if (e.Fatal || ++fails > 6) { Fail(e.Message); return; }
+                    if (fails is 2 or 4) client.Simplify();
                     await Task.Delay(TimeSpan.FromSeconds(Math.Min(10, Math.Pow(2, fails - 1))), ct);
                 }
                 finally { _live = null; leg.Cancel(); }

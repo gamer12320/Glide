@@ -4,8 +4,8 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <RootNamespace>Glide</RootNamespace>
     <AssemblyName>Glide</AssemblyName>
-    <Version>0.0.1</Version>
-    <InformationalVersion>0.01</InformationalVersion>
+    <Version>0.0.2</Version>
+    <InformationalVersion>0.02</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Glide</Product>
     <Nullable>enable</Nullable>

@@ -79,9 +79,9 @@ internal static class SelfTest
     static void Say(string s) { Out.AppendLine(s); try { Console.WriteLine(s); } catch (IOException) { } }
     static void Check(bool ok, string name, string detail = "") { if (ok) _ok++; else _bad++; Say($"{(ok ? "GOED" : "FOUT")}  {name}{(detail.Length > 0 ? "  –  " + detail : "")}"); }
 
-    public static int Run(string? report)
+    public static int Run(string? report, bool apps = false)
     {
-        try { return RunAsync(report).GetAwaiter().GetResult(); }
+        try { return RunAsync(report, apps).GetAwaiter().GetResult(); }
         catch (Exception e) { Say("FOUT  Test afgebroken: " + e); Save(report); return 2; }
     }
     static void Save(string? report) { if (report != null) { Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(report))!); File.WriteAllText(report, Out.ToString()); } }
@@ -112,13 +112,13 @@ internal static class SelfTest
         return n < 4 ? null : ((int)((sx / (double)n + 0.5) * 1000 / b.Width), (int)((sy / (double)n + 0.5) * 1000 / b.Height));
     }
 
-    static async Task<int> RunAsync(string? report)
+    static async Task<int> RunAsync(string? report, bool apps)
     {
         Log.Folder = Path.Combine(Path.GetTempPath(), "GlideTest");
         Directory.CreateDirectory(Log.Folder);
         var log = Path.Combine(Log.Folder, $"events-{Environment.ProcessId}.jsonl");
         foreach (var f in Directory.GetFiles(Log.Folder, "events-*")) File.Delete(f);
-        Say($"Glide 0.01 bedieningstest – {Environment.OSVersion}");
+        Say($"Glide 0.02 bedieningstest – {Environment.OSVersion}");
         var mons = MonitorInfo.All();
         foreach (var m in mons) Say($"Scherm {m.Number}: {m.Bounds.Width}x{m.Bounds.Height} op {m.Bounds.Left},{m.Bounds.Top}, schaal {m.ScalePercent}%");
 
@@ -277,6 +277,23 @@ internal static class SelfTest
             var longDraw = Call("draw_shape", new() { ["shape"] = "rectangle", ["x1"] = 140, ["y1"] = 150, ["x2"] = 420, ["y2"] = 680 });
             await Task.Delay(700); exec.StopAll(); var stopped = await longDraw; await Task.Delay(50);
             Check(S(stopped, "code") == "stopped" && Native.GetAsyncKeyState(1) >= 0, "Noodstop halverwege een tekening laat de muisknop los");
+            if (apps)
+            {
+                // Opens real programs, so only on request (used on the test servers).
+                Say("--- Apps openen ---");
+                Say("Knopnaam onder de muis: " + (UiaProbe.NameAt(InputController.Position(), 3000) ?? "(geen)"));
+                foreach (var (name, app) in new[] { ("Kladblok", "notepad"), ("Paint", "mspaint"), ("Notepad", "notepad"), ("Task Manager", "taskmgr"), ("Instellingen", ""), ("example.com", "") })
+                {
+                    var o = await Call("open_app", new() { ["name"] = name });
+                    Check(o["ok"]!.GetValue<bool>() && (app == "" || S(o, "app").StartsWith(app, StringComparison.OrdinalIgnoreCase)), "Openen: " + name, o.ToJsonString());
+                }
+                var no = await Call("open_app", new() { ["name"] = "Bestaat Niet 123" });
+                Check(S(no, "code") == "app_not_found", "Onbekende app geeft duidelijke melding", S(no, "message"));
+                var lw = await Call("list_windows", new()); Check(lw["ok"]!.GetValue<bool>(), "Vensterlijst", lw.ToJsonString());
+                var fw = await Call("focus_window", new() { ["title"] = "Paint" }); Check(fw["ok"]!.GetValue<bool>(), "Venster naar voren", fw.ToJsonString());
+                var ks = await Call("press_keys", new() { ["keys"] = "win" }); Check(ks["ok"]!.GetValue<bool>(), "Windows-toets", ks.ToJsonString());
+                var ty = await Call("type_text", new() { ["text"] = "paint" }); Check(S(ty, "code") != "internal_error", "Typen in het Startmenu", ty.ToJsonString());
+            }
         }
         finally
         {

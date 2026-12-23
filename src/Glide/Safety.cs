@@ -36,7 +36,7 @@ internal static class UiaProbe
                 var type = Type.GetTypeFromCLSID(new Guid("ff48dba4-60ef-4201-aa87-54103eef594e"));
                 return type != null && Activator.CreateInstance(type) is IUIAutomation a ? f(a) : default;
             }
-            catch (Exception e) when (e is COMException or InvalidCastException or MarshalDirectiveException or NotSupportedException) { return default; }
+            catch (Exception e) { Log.Warn("Knopnaam niet leesbaar: " + e.GetType().Name); return default; } // other apps can fail in any way; never let that stop a click
             finally { Volatile.Write(ref _busy, 0); }
         });
         return t.Wait(ms) ? t.Result : default;

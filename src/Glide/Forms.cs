@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Diagnostics;
 
 namespace Glide;
@@ -24,7 +25,7 @@ internal sealed class SettingsForm : Form
 {
     public SettingsForm(Settings s, Overlay overlay, Agent agent)
     {
-        Text = "Glide 0.01 – Instellingen"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
+        Text = "Glide 0.02 – Instellingen"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new(96, 96); Font = new("Segoe UI", 9.5f); BackColor = Color.White;
         ClientSize = new(560, 560); Icon = App.Icon;
         var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new(16), AutoScroll = true };
@@ -90,10 +91,13 @@ internal sealed class DiagnosticsForm : Form
     {
         Text = "Glide – Diagnose"; ClientSize = new(920, 520); Icon = App.Icon; StartPosition = FormStartPosition.CenterScreen; AutoScaleMode = AutoScaleMode.Dpi; AutoScaleDimensions = new(96, 96);
         Controls.Add(_box);
+        var copy = new Button { Text = "Alles kopiëren", Dock = DockStyle.Bottom, Height = 34 };
+        copy.Click += (_, _) => { try { Clipboard.SetText(_box.Text); copy.Text = "Gekopieerd"; } catch (ExternalException) { copy.Text = "Klembord bezet, probeer opnieuw"; } };
+        Controls.Add(copy);
         void Add(string l) { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(() => _box.AppendText(l + Environment.NewLine)); } catch (InvalidOperationException) { } }
         Load += async (_, _) =>
         {
-            _box.AppendText($"Glide 0.01 – {Environment.OSVersion} – administrator: {(App.IsAdmin ? "ja" : "nee")}{Environment.NewLine}Logbestand: {Log.FilePath}{Environment.NewLine}");
+            _box.AppendText($"Glide 0.02 – {Environment.OSVersion} – administrator: {(App.IsAdmin ? "ja" : "nee")}{Environment.NewLine}Logbestand: {Log.FilePath}{Environment.NewLine}");
             foreach (var m in MonitorInfo.All()) _box.AppendText($"Scherm {m.Number}: {m.Bounds.Width}×{m.Bounds.Height} op {m.Bounds.Left},{m.Bounds.Top}, schaal {m.ScalePercent}%{(m.Primary ? " (hoofdscherm)" : "")}{Environment.NewLine}");
             _box.AppendText(Environment.NewLine);
             if (!runTest) { foreach (var l in Log.Snapshot()) _box.AppendText(l + Environment.NewLine); Log.Line += Add; FormClosed += (_, _) => Log.Line -= Add; return; }

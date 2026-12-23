@@ -74,7 +74,7 @@ internal sealed class Executor(FrameHub hub, InputController input)
         }
         catch (ActionError e) { r = Fail(e.Code, e.Message); }
         catch (OperationCanceledException) { r = Fail("stopped", "Gestopt. Alle knoppen en toetsen zijn losgelaten."); }
-        catch (Exception e) { Log.Error(e.ToString()); r = Fail("internal_error", e.Message); }
+        catch (Exception e) { Log.Error(e.ToString()); r = Fail("internal_error", $"Interne fout in Glide bij {call.Name}: {e.GetType().Name}: {e.Message}"); }
         finally { lock (_gate) { _running = null; _runningId = null; } if (entered) _one.Release(); }
 
         // The model only gets its result after a new image, so its next coordinates are always current.

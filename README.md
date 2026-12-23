@@ -1,10 +1,10 @@
-# Glide 0.01
+# Glide 0.02
 
 Glide kijkt live mee naar je scherm, luistert naar je stem en bedient muis en toetsenbord op Windows 10 (versie 2004 of nieuwer) en 11, 64-bits.
 
 ## Starten
 
-1. Download [`Glide-0.01.exe`](https://github.com/gamer12320/Glide/raw/claude/glide-0.01/download/Glide-0.01.exe) (los, meteen starten) of [`Glide-Setup-0.01.exe`](https://github.com/gamer12320/Glide/raw/claude/glide-0.01/download/Glide-Setup-0.01.exe) (installeert met snelkoppelingen). Je hebt geen administratorrechten nodig. De bestanden zijn niet digitaal ondertekend, dus Windows SmartScreen kan waarschuwen: kies **Meer informatie → Toch uitvoeren**.
+1. Download [`Glide-0.02.exe`](https://github.com/gamer12320/Glide/raw/claude/glide-0.01/download/Glide-0.02.exe) (los, meteen starten) of [`Glide-Setup-0.02.exe`](https://github.com/gamer12320/Glide/raw/claude/glide-0.01/download/Glide-Setup-0.02.exe) (installeert met snelkoppelingen). Je hebt geen administratorrechten nodig. De bestanden zijn niet digitaal ondertekend, dus Windows SmartScreen kan waarschuwen: kies **Meer informatie → Toch uitvoeren**.
 2. Plak bij **Instellingen** je Gemini API-sleutel ([Google AI Studio](https://aistudio.google.com/apikey)). Die wordt versleuteld opgeslagen voor jouw Windows-account.
 3. Klik op **Test bediening** en raak de muis even niet aan. Je ziet per onderdeel GOED of FOUT, op elk scherm.
 4. Klik op de bol (of `Ctrl+Alt+G`) en praat.
