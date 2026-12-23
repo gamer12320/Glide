@@ -1,66 +1,38 @@
 name: Windows-test
-on:
-  push: { branches: ['**'], tags: ['v*'] }
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 permissions: { contents: read }
 jobs:
   test:
-    strategy: { fail-fast: false, matrix: { os: [windows-2022, windows-2025] } }
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-2022, windows-2025], wat: [broncode, download] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
+        if: matrix.wat == 'broncode'
         with: { dotnet-version: 10.0.x }
-      - run: dotnet publish src/Glide -c Release -o build/app
-      - run: dotnet publish src/Glide -c Release -o build/los -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
-      - name: Echte muis- en toetsenbordtest, geinstalleerde versie
+      - name: Echte muis- en toetsenbordtest
         shell: pwsh
         run: |
-          $p = Start-Process build/app/Glide.exe -ArgumentList '--selftest','zelftest.txt' -PassThru -Wait
-          Get-Content zelftest.txt
-          exit $p.ExitCode
-      - name: Echte muis- en toetsenbordtest, losse exe
-        shell: pwsh
-        run: |
-          # On its own in an empty folder, as a user would start it.
-          New-Item -ItemType Directory los | Out-Null; Copy-Item build/los/Glide.exe los
-          $p = Start-Process los/Glide.exe -ArgumentList '--selftest','zelftest-los.txt' -PassThru -Wait
-          Get-Content zelftest-los.txt
-          exit $p.ExitCode
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "Glide-${{ matrix.os }}", path: "build/app\nbuild/los\nzelftest*.txt" }
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: test
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions: { contents: write }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: Glide-windows-2025, path: tested }
-      - name: Installer maken van precies de geteste bestanden
-        run: |
-          sudo apt-get update -q && sudo apt-get install -yq nsis
-          V=${GITHUB_REF_NAME#v}; mkdir dist
-          makensis -V2 -DSRC="$PWD/tested/build/app" -DOUT="$PWD/dist/Glide-Setup-$V.exe" installer/glide.nsi
-          cp tested/build/los/Glide.exe "dist/Glide-$V.exe"
-          (cd dist && sha256sum *.exe | tee SHA256SUMS.txt)
-      - name: Release plaatsen
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          V=${GITHUB_REF_NAME#v}
-          cat > notes.md <<N
-          Voor Windows 10 (2004 of nieuwer) en 11, 64-bits. Kies er één:
-
-          - **Glide-$V.exe**: losse versie, meteen starten zonder installatie.
-          - **Glide-Setup-$V.exe**: installeert Glide met snelkoppelingen en een verwijderprogramma.
-
-          De bestanden zijn niet digitaal ondertekend, dus SmartScreen kan waarschuwen: kies **Meer informatie → Toch uitvoeren**. Je hebt een eigen Gemini API-sleutel nodig.
-
-          De bedieningstest is geslaagd op Windows Server 2022 en 2025. Nog niet getest: een echte Gemini-sessie, schermschaling anders dan 100% en OBS.
-          N
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Glide $V" --notes-file notes.md
+          function Test-Glide($exe) {
+            "=== $exe"; (Get-FileHash $exe).Hash
+            $p = Start-Process $exe -ArgumentList '--selftest','zelftest.txt' -PassThru -Wait
+            Get-Content zelftest.txt; Remove-Item zelftest.txt
+            if ($p.ExitCode) { throw "Test mislukt: $exe" }
+          }
+          if ('${{ matrix.wat }}' -eq 'broncode') {
+            dotnet publish src/Glide -c Release -o build/app; if ($LASTEXITCODE) { exit 1 }
+            Test-Glide build/app/Glide.exe
+          } else {
+            # The files people download: standalone exe, then the real installer, the installed app and removal.
+            Test-Glide (Resolve-Path download/Glide-0.01.exe).Path
+            Start-Process download/Glide-Setup-0.01.exe -ArgumentList '/S' -Wait
+            $dir = "$env:LOCALAPPDATA\Programs\Glide"
+            Test-Glide "$dir\Glide.exe"
+            Start-Process "$dir\Verwijderen.exe" -ArgumentList '/S' -Wait
+            foreach ($i in 1..30) { if (!(Test-Path $dir)) { break }; Start-Sleep 1 }
+            if (Test-Path $dir) { throw 'Verwijderen liet bestanden achter' }
+            'Installeren en verwijderen: GOED'
+          }
