@@ -17,6 +17,11 @@ jobs:
           $mp = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1 -ExpandProperty FullName
           if (!$mp) { $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
           & $mp -SignatureUpdate | Select-Object -Last 3
+          # Same protection as a normal PC: cloud lookup and sample check on (the files are public).
+          Remove-MpPreference -ExclusionPath (Get-MpPreference).ExclusionPath -ErrorAction SilentlyContinue
+          Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent SendAllSamples -DisableBlockAtFirstSeen $false -CloudExtendedTimeout 50 -DisableRealtimeMonitoring $false -DisableIOAVProtection $false
+          & $mp -ValidateMapsConnection
+          Get-MpPreference | Format-List MAPSReporting, SubmitSamplesConsent, DisableRealtimeMonitoring, ExclusionPath
           Get-MpComputerStatus | Format-List AMServiceEnabled, AntivirusEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated, AMEngineVersion
           # The harmless EICAR test text proves that the scanner really detects something.
           New-Item -ItemType Directory scan | Out-Null
@@ -28,5 +33,16 @@ jobs:
             & $mp -Scan -ScanType 3 -DisableRemediation -File $f.FullName; "UITSLAG $($f.Name) -> code $LASTEXITCODE (0 = schoon)"
             if ($LASTEXITCODE) { $bad++ }
           }
+          # Like a user: download with a browser mark, then start it.
+          foreach ($n in 'Glide-0.02.exe', 'Glide-Setup-0.02.exe') {
+            $t = "$env:USERPROFILE\Downloads\$n"; New-Item -ItemType Directory (Split-Path $t) -Force | Out-Null
+            try {
+              Copy-Item "download\$n" $t -ErrorAction Stop
+              Set-Content $t -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=https://github.com/${{ github.repository }}"
+              Unblock-File $t -WhatIf; & $mp -Scan -ScanType 3 -DisableRemediation -File $t; "DOWNLOADS $n -> code $LASTEXITCODE"
+            } catch { "DOWNLOADS $n -> GEBLOKKEERD: $($_.Exception.Message)" }
+          }
+          Start-Sleep 45
+          'MELDINGEN:'; Get-MpThreatDetection | ForEach-Object { $d = $_; "$((Get-MpThreat -ThreatID $d.ThreatID).ThreatName) | $($d.Resources -join ', ')" }
           if ($control -ne 2) { throw 'Scanner werkt hier niet; uitslag telt niet.' }
           exit $bad
