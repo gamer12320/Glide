@@ -28,8 +28,9 @@ jobs:
             dotnet publish src/Glide -c Release -o build/app; if ($LASTEXITCODE) { exit 1 }
             Test-Glide build/app/Glide.exe
           } else {
-            # The files people download: standalone exe, then the real installer, the installed app and removal.
-            Test-Glide (Resolve-Path download/Glide-0.02.exe).Path
+            # The files people download: the plain folder, then the real installer, the installed app and removal.
+            Expand-Archive download/Glide-0.02-map.zip uitgepakt
+            Test-Glide (Resolve-Path uitgepakt/Glide-0.02/Glide.exe).Path
             Start-Process download/Glide-Setup-0.02.exe -ArgumentList '/S' -Wait
             $dir = "$env:LOCALAPPDATA\Programs\Glide"
             Test-Glide "$dir\Glide.exe"

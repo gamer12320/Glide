@@ -28,13 +28,16 @@ jobs:
           [IO.File]::WriteAllText("$PWD\scan\eicar.txt", 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS' + '-TEST-FILE!$H+H*')
           & $mp -Scan -ScanType 3 -DisableRemediation -File "$PWD\scan\eicar.txt"; "CONTROLE eicar -> code $LASTEXITCODE (2 = gevonden)"
           $control = $LASTEXITCODE; $bad = 0
-          foreach ($f in Get-ChildItem download\*.exe) {
+          Expand-Archive download\Glide-0.02-map.zip uitgepakt
+          & $mp -Scan -ScanType 3 -DisableRemediation -File "$PWD\uitgepakt"; "UITSLAG uitgepakte map -> code $LASTEXITCODE (0 = schoon)"
+          if ($LASTEXITCODE) { $bad++ }
+          foreach ($f in Get-ChildItem download\* -Include *.exe, *.zip) {
             "=== $($f.Name) $((Get-FileHash $f).Hash)"
             & $mp -Scan -ScanType 3 -DisableRemediation -File $f.FullName; "UITSLAG $($f.Name) -> code $LASTEXITCODE (0 = schoon)"
             if ($LASTEXITCODE) { $bad++ }
           }
           # Like a user: download with a browser mark, then start it.
-          foreach ($n in 'Glide-0.02.exe', 'Glide-Setup-0.02.exe') {
+          foreach ($n in 'Glide-0.02-map.zip', 'Glide-Setup-0.02.exe') {
             $t = "$env:USERPROFILE\Downloads\$n"; New-Item -ItemType Directory (Split-Path $t) -Force | Out-Null
             try {
               Copy-Item "download\$n" $t -ErrorAction Stop
